@@ -1,0 +1,17 @@
+{
+  "name": "pouch",
+  "kind": "turntable",
+  "frames": 12,
+  "size": 256,
+  "pattern": "pouch_{frame:04d}.png",
+  "degrees_per_frame": 30.0,
+  "rotation_axis": "z, counter-clockwise seen from above",
+  "engine": "BLENDER_EEVEE",
+  "samples": 16,
+  "livery": "#1E5AA8",
+  "logo": null,
+  "livery_materials_changed": 1,
+  "logo_materials_changed": 0,
+  "colour_space": "sRGB",
+  "alpha": "straight, transparent background"
+}
