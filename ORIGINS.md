@@ -23,3 +23,5 @@ and note it in the pull request that brings it in.
 
 
 | 2026-12-13 | blender/models/van_hiace.blend, mpv_voxy.blend, coach_intercity.blend and their out/proofs sprites and GLBs | Made in-house in Blender from primitives, proportioned after the Toyota HiAce high-roof van, Toyota Voxy MPV and a Yutong-style intercity coach (see AZM-Planning/design-notes/2026-12-13_ghana-vehicle-catalogue.md). Badge areas left blank, no trademarks. First pass, to be refined against owner photos. | Owner's own work | n/a |
+
+| 2026-12-13 | blender/models/sedan_corolla.blend, van_sprinter.blend and their out/proofs sprites and GLBs | Made in-house in Blender from primitives, proportioned after a Toyota Corolla-style sedan and a Mercedes Sprinter-style long high-roof van. No badges. First pass. | Owner's own work | n/a |
