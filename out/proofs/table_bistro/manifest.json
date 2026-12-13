@@ -1,0 +1,44 @@
+{
+  "name": "table_bistro",
+  "kind": "lit_sprite",
+  "size": 256,
+  "files": {
+    "albedo": "table_bistro_albedo.png",
+    "normal": "table_bistro_normal.png",
+    "ao": "table_bistro_ao.png",
+    "sheet": "table_bistro_sheet.png"
+  },
+  "sheet": {
+    "width": 768,
+    "height": 256,
+    "tiles": [
+      "albedo",
+      "normal",
+      "ao"
+    ],
+    "tile_width": 256,
+    "tile_height": 256,
+    "layout": "horizontal, left to right"
+  },
+  "channels": {
+    "albedo": "RGB diffuse colour, sRGB encoded, unlit; A coverage (straight alpha)",
+    "normal": "RGB = camera-space normal * 0.5 + 0.5, linear data; x right, y up, z toward viewer",
+    "ao": "R=G=B ambient occlusion, linear, 1 = open 0 = occluded; A coverage"
+  },
+  "colour_space": {
+    "albedo": "sRGB",
+    "normal": "linear data",
+    "ao": "linear data"
+  },
+  "light_convention": {
+    "space": "camera (x right, y up, z toward viewer)",
+    "baseline_key_dir_to_light": [
+      -0.4508,
+      0.6211,
+      0.6411
+    ],
+    "camera": "orthographic, azimuth 30 deg, elevation 24 deg (see common/scene.py)",
+    "relight": "lit = albedo * (ambient + key * max(dot(n, L), 0)) * mix(1, ao, aoStrength)"
+  },
+  "image_origin": "top-left (standard PNG)"
+}
