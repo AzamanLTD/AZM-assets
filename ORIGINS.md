@@ -20,3 +20,5 @@ and note it in the pull request that brings it in.
 | 2026-12-13 | rive/az_seal.riv, blender/models/seal.blend, blender/models/pouch.blend | Made in-house. The mark is the owner's three-tier Azaman logo, converted from AZM-frontend/assets/brand/azaman_mark.svg (three vector paths). Default accent Azaman blue #0A499E. | Owner's own brand | n/a |
 
 | 2026-12-13 | blender/models/table_bistro.blend, chair_cafe.blend, fuel_pump.blend and their out/proofs sprites and GLBs | Made in-house in Blender from primitives (round bistro table, cafe chair, fuel pump with the Azaman blue band). Original shapes, no outside assets. | Owner's own work | n/a |
+
+| 2026-12-13 | blender/models/minibus.blend and its out/proofs sprite, GLB and turntable | Made in-house in Blender from primitives (minibus in Azaman blue, first pass for the Ride vertical; a Ghana trotro-style variant with the real make and model comes later). Original shapes. | Owner's own work | n/a |
