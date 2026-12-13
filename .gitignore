@@ -1,0 +1,14 @@
+# Blender backups and temp
+*.blend1
+*.blend2
+*.blend@
+__pycache__/
+*.pyc
+_tmp/
+tmp/
+*.log
+# editor
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,18 @@
+# Git LFS patterns. `git lfs install` once per clone. Committing without git-lfs installed still works
+# (files are then stored as normal blobs); install git-lfs before adding large binaries.
+*.blend filter=lfs diff=lfs merge=lfs -text
+*.riv   filter=lfs diff=lfs merge=lfs -text
+*.glb   filter=lfs diff=lfs merge=lfs -text
+*.gltf  filter=lfs diff=lfs merge=lfs -text
+*.exr   filter=lfs diff=lfs merge=lfs -text
+*.ktx2  filter=lfs diff=lfs merge=lfs -text
+out/**/*.png  filter=lfs diff=lfs merge=lfs -text
+out/**/*.webp filter=lfs diff=lfs merge=lfs -text
+rive/**/*.png filter=lfs diff=lfs merge=lfs -text
+logos/**/*.png filter=lfs diff=lfs merge=lfs -text
+
+# Text
+*.py   text eol=lf
+*.md   text eol=lf
+*.json text eol=lf
+*.ps1  text eol=crlf
