@@ -16,3 +16,4 @@ logos/**/*.png filter=lfs diff=lfs merge=lfs -text
 *.md   text eol=lf
 *.json text eol=lf
 *.ps1  text eol=crlf
+*.sh   text eol=lf
