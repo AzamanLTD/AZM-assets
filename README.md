@@ -50,3 +50,6 @@ renders at 256 px. `tools/run_proofs.sh` regenerates all proofs.
 
 Git LFS: run `git lfs install` once per clone. Committing works without it, but large binaries are then
 stored as ordinary blobs.
+
+## Brand rule
+Every branded asset is built from the real three-tier Azaman mark (`AZM-frontend/assets/brand/azaman_mark.svg`). Never draw a substitute emblem. The Seal's default colour is Azaman blue `#0A499E`; the app passes a store's own colour when the store has set a theme.

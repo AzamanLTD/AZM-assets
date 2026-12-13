@@ -16,3 +16,5 @@ it was made for this repository.
 
 Outside assets: none yet. When one is added, add a row with its exact source URL, author, licence and date,
 and note it in the pull request that brings it in.
+
+| 2026-12-13 | rive/az_seal.riv, blender/models/seal.blend, blender/models/pouch.blend | Made in-house. The mark is the owner's three-tier Azaman logo, converted from AZM-frontend/assets/brand/azaman_mark.svg (three vector paths). Default accent Azaman blue #0A499E. | Owner's own brand | n/a |
