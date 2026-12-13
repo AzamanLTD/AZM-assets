@@ -1,12 +1,12 @@
 {
-  "name": "minibus",
+  "name": "coach_intercity",
   "kind": "lit_sprite",
   "size": 256,
   "files": {
-    "albedo": "minibus_albedo.png",
-    "normal": "minibus_normal.png",
-    "ao": "minibus_ao.png",
-    "sheet": "minibus_sheet.png"
+    "albedo": "coach_intercity_albedo.png",
+    "normal": "coach_intercity_normal.png",
+    "ao": "coach_intercity_ao.png",
+    "sheet": "coach_intercity_sheet.png"
   },
   "sheet": {
     "width": 768,

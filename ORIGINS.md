@@ -21,4 +21,5 @@ and note it in the pull request that brings it in.
 
 | 2026-12-13 | blender/models/table_bistro.blend, chair_cafe.blend, fuel_pump.blend and their out/proofs sprites and GLBs | Made in-house in Blender from primitives (round bistro table, cafe chair, fuel pump with the Azaman blue band). Original shapes, no outside assets. | Owner's own work | n/a |
 
-| 2026-12-13 | blender/models/minibus.blend and its out/proofs sprite, GLB and turntable | Made in-house in Blender from primitives (minibus in Azaman blue, first pass for the Ride vertical; a Ghana trotro-style variant with the real make and model comes later). Original shapes. | Owner's own work | n/a |
+
+| 2026-12-13 | blender/models/van_hiace.blend, mpv_voxy.blend, coach_intercity.blend and their out/proofs sprites and GLBs | Made in-house in Blender from primitives, proportioned after the Toyota HiAce high-roof van, Toyota Voxy MPV and a Yutong-style intercity coach (see AZM-Planning/design-notes/2026-12-13_ghana-vehicle-catalogue.md). Badge areas left blank, no trademarks. First pass, to be refined against owner photos. | Owner's own work | n/a |
