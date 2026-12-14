@@ -27,3 +27,5 @@ and note it in the pull request that brings it in.
 | 2026-12-13 | blender/models/sedan_corolla.blend, van_sprinter.blend and their out/proofs sprites and GLBs | Made in-house in Blender from primitives, proportioned after a Toyota Corolla-style sedan and a Mercedes Sprinter-style long high-roof van. No badges. First pass. | Owner's own work | n/a |
 
 | 2026-12-14 | blender/models/van_h1.blend and its out/proofs sprite and GLB | Made in-house in Blender from primitives, proportioned after a Hyundai H-1/Starex-style van. No badges. First pass. | Owner's own work | n/a |
+
+| 2026-12-14 | rive/az_greeter.riv, az_celebrate.riv, az_thinking.riv, az_chapter_wipe.riv (see rive/ONBOARDING_RIVE.md) | Made in-house in the Rive editor. The mark is the owner's three-tier arch from AZM-frontend/assets/brand/azaman_mark.svg (crown, middle, foundation paths re-centred). Confetti and pill are original flat geometry. No outside assets, fonts or images. Exports from the free Rive plan carry the editor watermark artboard (about 11 KB). | Owner's own work | n/a |
