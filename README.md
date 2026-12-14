@@ -16,7 +16,7 @@ blender/
   make_proof_models.py generates blender/models/*.blend (pouch, seal, table)
   models/*.blend       source models (Git LFS)
   README.md            channel layout and light convention for the app shader
-rive/                  source .riv files and view-model notes (to be added)
+rive/                  source .riv files and view-model notes (ONBOARDING_RIVE.md, LOADERS_RIVE.md)
 out/                   generated. Never edit by hand
   proofs/              pipeline proofs with a README listing commands and timings
 tools/publish.py       copy selected out/ files into an app or portal checkout (dry-run by default)
