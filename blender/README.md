@@ -11,6 +11,7 @@ Headless Blender pipeline (tested with Blender 5.3.1). Everything runs as
 | `common/passes.py` | albedo / normal / AO passes, PNG writing, packed sheet, `manifest.json` |
 | `render_lit_sprite.py` | one object to pass images + sheet + manifest |
 | `render_turntable.py` | numbered frames + manifest, optional `--livery` / `--logo` |
+| `render_seat_turntable.py` | cutaway turntable of a passenger vehicle for the Ride seat picker: body cut at belt height and hollowed, orthographic camera at 46 deg, 36 frames, `manifest.json` with the projection and the cabin floor so the app can draw seats into it exactly |
 | `export_glb.py` | lean GLB for the portal, optional baked AO |
 | `make_proof_models.py` | generates `models/pouch.blend`, `seal.blend`, `table.blend` |
 
@@ -60,3 +61,20 @@ publish step, not done here: `gltf-transform optimize in.glb out.glb --compress 
 * Passes use unlit emission, so they do not depend on the rig. AO is rendered with Cycles (CPU, denoised).
 * Turntables use the rig, EEVEE by default (`--engine CYCLES` for hero assets).
 * Test renders: 256 px and at most 32 samples.
+
+## Ride seat turntables (`render_seat_turntable.py`, `tools/run_seat3d.sh`)
+
+`tools/run_seat3d.sh` renders sedan_corolla, mpv_voxy, van_hiace, van_h1 and van_sprinter into
+`out/seat3d/<name>/<name>_NNNN.webp` plus `manifest.json` (about 1.3 MB for all five). The app does not bake seats into
+the pictures: it draws them from the trip's seat data over the frame. That works because the camera is orthographic and
+the manifest states the projection:
+
+* car frame: origin on the ground under the body centre, +x forward, +y to the vehicle's left, +z up;
+* frame `i` is the vehicle turned `i * degrees_per_frame` degrees counter-clockwise seen from above; frame 0 faces
+  screen right and the camera sees its right side;
+* screen right = world X; screen up = world Y * sin(elevation) + (z - `image_centre_height_m`) * cos(elevation);
+  `world_units_across_width` metres span the frame width;
+* `cabin_x_m` / `cabin_y_m` / `cabin_floor_z_m` give the open cabin floor, `belt_z_m` the rim height.
+
+The shell is one neutral blue-grey (`--paint`) so the app's own colours sit around it. Glass, pillars, mirrors and
+stripes above the cut are removed on purpose.

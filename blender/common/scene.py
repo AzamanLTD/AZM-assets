@@ -72,12 +72,16 @@ def bounds(objs):
     return centre, radius, lo, hi
 
 
-def make_camera(scene, centre, radius, ortho=True, fov_deg=28.0):
-    """Camera on the fixed azimuth/elevation looking at `centre`, framing the bounding sphere."""
+def make_camera(scene, centre, radius, ortho=True, fov_deg=28.0, azimuth_deg=None, elevation_deg=None):
+    """Camera on the fixed azimuth/elevation looking at `centre`, framing the bounding sphere.
+
+    `azimuth_deg` / `elevation_deg` override the shared angles for the few assets that need a
+    higher view (the cutaway seat turntables); every other asset keeps the defaults."""
     cam_data = bpy.data.cameras.new("AzCamera")
     cam = bpy.data.objects.new("AzCamera", cam_data)
     scene.collection.objects.link(cam)
-    az, el = math.radians(CAM_AZIMUTH_DEG), math.radians(CAM_ELEVATION_DEG)
+    az = math.radians(CAM_AZIMUTH_DEG if azimuth_deg is None else azimuth_deg)
+    el = math.radians(CAM_ELEVATION_DEG if elevation_deg is None else elevation_deg)
     if ortho:
         cam_data.type = "ORTHO"
         cam_data.ortho_scale = radius * 2.0 * 1.08

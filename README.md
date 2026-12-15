@@ -12,6 +12,7 @@ blender/
   common/scene.py      args, camera, render and colour setup
   render_lit_sprite.py single object -> pass images + sheet + manifest.json
   render_turntable.py  --model --frames N --size --livery "#hex" --logo path
+  render_seat_turntable.py  cutaway turntable for the Ride seat picker (tools/run_seat3d.sh renders all five)
   export_glb.py        lean GLB for the portal, optional baked AO
   make_proof_models.py generates blender/models/*.blend (pouch, seal, table)
   models/*.blend       source models (Git LFS)
