@@ -33,3 +33,4 @@ and note it in the pull request that brings it in.
 ## blender/m3b (M3b vertical dioramas)
 All scenes, props and dishes are modelled from Blender primitives in `blender/m3b/*.py`, written for this repo. No outside models,
 textures, fonts or code. Original illustrations of kinds of rooms, tables, goods and dishes; no real brand or product artwork.
+| 2026-12-15 | blender/render_seat_turntable.py and out/seat3d/ (five cutaway turntables, 36 WebP frames each, about 1.1 MB shipped) | Rendered in-house from the vehicle models above, body cut at belt height so the app draws seats over it. No outside assets, no badges. | Owner's own work | n/a |
