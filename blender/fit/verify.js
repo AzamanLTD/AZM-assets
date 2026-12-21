@@ -7,6 +7,8 @@ let checks = 0;
 for (const type of types.keys()) {
   for (const m of [
     reference,
+    { ...reference, arm: 42, shoulder: 30, upperArm: 20, thigh: 35 },
+    { ...reference, arm: 78, shoulder: 60, upperArm: 57, thigh: 88 },
     {
       chest: 70,
       waist: 54,
@@ -55,6 +57,40 @@ for (const type of types.keys()) {
         Math.abs(Math.max(...z) - Math.min(...z) - m[side.toLowerCase()]) <
           0.01,
       );
+    }
+    const measures = { ...reference, ...m };
+    function row(name, y) {
+      const p = parts.find((v) => v.name === name),
+        i = p.levels.indexOf(y) * p.n;
+      return p.vertices.slice(i, i + p.n);
+    }
+    function centre(name, y) {
+      return row(name, y).reduce(
+        (a, v, _, r) => a.map((b, k) => b + v[k] / r.length),
+        [0, 0, 0],
+      );
+    }
+    function distance(a, b) {
+      return Math.hypot(...a.map((x, i) => x - b[i]));
+    }
+    const [top, elbow, wrist] = [30, 61, 82].map((y) => centre("Left arm", y));
+    assert(
+      Math.abs(distance(top, elbow) + distance(elbow, wrist) - measures.arm) <
+        0.01,
+    );
+    assert(
+      Math.abs(distance(top, centre("Right arm", 30)) - measures.shoulder) <
+        0.01,
+    );
+    for (const [name, y, k] of [
+      ["Left arm", 48, "upperArm"],
+      ["Right leg", 93, "thigh"],
+    ]) {
+      const length = row(name, y).reduce(
+        (a, p, i, r) => a + distance(p, r[(i + 1) % r.length]),
+        0,
+      );
+      assert(Math.abs(length - measures[k]) < 0.01);
     }
     checks++;
   }

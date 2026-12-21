@@ -53,7 +53,7 @@ def key(name,**params):
     k.data.foreach_set('co',[a for v in vertices for a in v])
 for i,name in enumerate(['Broad','Curved','Full'],1):
     key(name,type=i)
-for attr,limits in dict(chest=(70,145),waist=(54,135),hips=(74,150),inseam=(58,98),left=(18,34),right=(18,34),width=(6,15)).items():
+for attr,limits in dict(arm=(42,78),shoulder=(30,60),upperArm=(20,57),thigh=(35,88),chest=(70,145),waist=(54,135),hips=(74,150),inseam=(58,98),left=(18,34),right=(18,34),width=(6,15)).items():
     for size in limits:
         key(f'{attr.title()} {size} cm',**{attr:size})
 body.active_shape_key_index=0

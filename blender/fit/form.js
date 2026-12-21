@@ -2,6 +2,10 @@
 // Rings are interpolated as a surface, keeping vertex order fixed for shape keys.
 const reference = {
   chest: 94,
+  shoulder: 38,
+  arm: 56,
+  upperArm: 32,
+  thigh: 56,
   waist: 76,
   hips: 100,
   inseam: 78,
@@ -11,6 +15,7 @@ const reference = {
 };
 const types = ["Balanced", "Broad", "Curved", "Full"];
 function form(m = reference, type = 0) {
+  m = { ...reference, ...m };
   const pieces = [],
     N = 40,
     pi = Math.PI;
@@ -28,7 +33,7 @@ function form(m = reference, type = 0) {
   const C = radius(m.chest, 0.74 * depth),
     W = radius(m.waist, 0.78 * depth),
     H = radius(m.hips, 0.72 * depth);
-  const S = 16 * shoulder + (C - 16) * 0.48,
+  const S = m.shoulder / 2 - 1.2,
     L = 90 + m.inseam;
   const leg = Math.max(5.5, H * 0.46),
     A = Math.max(S + 6, W + 7, H + 7);
@@ -111,7 +116,11 @@ function form(m = reference, type = 0) {
             v *
             (0.79 * Math.exp(-((y - 48) ** 2) / 32) +
               0.52 * Math.exp(-((y - 66) ** 2) / 28));
-          X += sign * 0.65 * Math.exp(-((y - 36) ** 2) / 22);
+          X +=
+            sign *
+            0.65 *
+            Math.exp(-((y - 36) ** 2) / 22) *
+            Math.min(1, Math.max(0, (y - 30) / 5));
         }
         if (/palm|finger|thumb/.test(name)) {
           const angle = sign * 0.56,
@@ -148,7 +157,45 @@ function form(m = reference, type = 0) {
         }
       }
     }
-    pieces.push({ name, n: N, vertices });
+    const arm = name.endsWith(" arm"),
+      legPart = name.endsWith(" leg");
+    if (arm || legPart) {
+      const y = arm ? 48 : 93;
+      const i = rings.findIndex((row) => row[0] === y) * N;
+      const perimeter = vertices.slice(i, i + N).reduce((sum, v, j) => {
+        const b = vertices[i + ((j + 1) % N)];
+        return sum + Math.hypot(b[0] - v[0], b[2] - v[2]);
+      }, 0);
+      const ratio = (arm ? m.upperArm : m.thigh) / perimeter;
+      for (let j = 0; j < rings.length; j++) {
+        const [h, x, z] = rings[j],
+          delta = Math.abs(h - y);
+        const blend = Math.max(0, 1 - delta / (arm ? 14 : 19));
+        const scale = 1 + (ratio - 1) * blend * blend * (3 - 2 * blend);
+        for (let k = 0; k < N; k++) {
+          const v = vertices[j * N + k];
+          v[0] = x + (v[0] - x) * scale;
+          v[2] = z + (v[2] - z) * scale;
+        }
+      }
+    }
+    if (/ arm$| palm$| finger | thumb$/.test(name)) {
+      // Measure two segments through the elbow. Keep the hand its own length.
+      const upper = Math.hypot(A + 0.5 - m.shoulder / 2, 0);
+      const lower = Math.hypot(2.5, 3);
+      const elbow = 30 + Math.sqrt((m.arm * 0.56) ** 2 - upper ** 2);
+      const wrist = elbow + Math.sqrt((m.arm * 0.44) ** 2 - lower ** 2);
+      const height = (y) =>
+        y <= 30
+          ? y
+          : y <= 61
+            ? 30 + ((y - 30) * (elbow - 30)) / 31
+            : y <= 82
+              ? elbow + ((y - 61) * (wrist - elbow)) / 21
+              : y + wrist - 82;
+      for (const v of vertices) v[1] = height(v[1]);
+    }
+    pieces.push({ name, n: N, vertices, levels: rings.map((row) => row[0]) });
   }
   part("Head", [
     [0, 0, -1, 0.1, 0.1],

@@ -167,12 +167,36 @@
     ctx = canvas.getContext("2d"),
     m = { ...reference };
   const groups = {
-    Shirts: ["chest", "waist"],
-    Trousers: ["waist", "hips", "inseam"],
+    Shirts: ["chest", "waist", "arm", "shoulder", "upperArm"],
+    Trousers: ["waist", "hips", "inseam", "thigh"],
     Shoes: ["left", "right", "width"],
-    Dresses: ["chest", "waist", "hips"],
+    Dresses: ["chest", "waist", "hips", "arm", "shoulder", "upperArm"],
   };
   const defs = {
+    arm: [
+      "Arm length",
+      42,
+      78,
+      "Measure from the shoulder point over a slightly bent elbow to your wrist.",
+    ],
+    shoulder: [
+      "Shoulder breadth",
+      30,
+      60,
+      "Measure across your back between the outer shoulder points.",
+    ],
+    upperArm: [
+      "Upper arm",
+      20,
+      57,
+      "Wrap the tape around the fullest part of your relaxed upper arm.",
+    ],
+    thigh: [
+      "Thigh",
+      35,
+      88,
+      "Wrap the tape around your upper thigh just below the crease.",
+    ],
     chest: [
       "Bust or chest",
       70,
@@ -238,9 +262,25 @@
   const edits = new Set();
   const examples = [
     reference,
-    { chest: 111, waist: 85, hips: 98 },
-    { chest: 98, waist: 73, hips: 112 },
-    { chest: 119, waist: 108, hips: 128 },
+    {
+      ...reference,
+      chest: 111,
+      waist: 85,
+      hips: 98,
+      shoulder: 48,
+      upperArm: 39,
+      thigh: 61,
+    },
+    { ...reference, chest: 98, waist: 73, hips: 112, shoulder: 37, thigh: 64 },
+    {
+      ...reference,
+      chest: 119,
+      waist: 108,
+      hips: 128,
+      shoulder: 43,
+      upperArm: 42,
+      thigh: 72,
+    },
   ];
   $("shape").onchange = () => {
     for (const [k, v] of Object.entries(examples[$("shape").selectedIndex]))
@@ -317,12 +357,25 @@
       center = feet
         ? bottom - 8
         : focus
-          ? { chest: 38, waist: 57, hips: 77, inseam: bottom - 47 }[key]
+          ? {
+              chest: 38,
+              waist: 57,
+              hips: 77,
+              inseam: bottom - 47,
+              arm: 30 + m.arm / 2,
+              shoulder: 36,
+              upperArm: 50,
+              thigh: 95,
+            }[key]
           : bottom / 2,
       zoom = feet
         ? Math.min(w / 48, h / 48)
         : focus
-          ? Math.min(w / 70, (h - 42) / (key === "inseam" ? 106 : 84))
+          ? Math.min(
+              w / Math.max(70, m.shoulder + 28),
+              (h - 42) /
+                (key === "inseam" ? 106 : key === "arm" ? m.arm + 27 : 84),
+            )
           : Math.min(w / 92, (h - 98) / bottom);
     const sin = Math.sin(yaw),
       cos = Math.cos(yaw),
@@ -344,7 +397,22 @@
       pix = img.data,
       depth = new Float32Array(w * h).fill(-1000);
     const mesh = form(m, $("shape").selectedIndex);
-    const at = { chest: 46, hips: 82, waist: 64 }[key],
+    const target =
+      key === "thigh" ? "Left leg" : key === "upperArm" ? "Left arm" : "Trunk";
+    function landmark(name, y) {
+      const p = mesh.find((v) => v.name === name),
+        i = p.levels.indexOf(y) * p.n;
+      return p.vertices
+        .slice(i, i + p.n)
+        .reduce((a, v) => a.map((n, k) => n + v[k] / p.n), [0, 0, 0]);
+    }
+    const at = {
+        chest: 46,
+        hips: 82,
+        waist: 64,
+        thigh: 93,
+        upperArm: landmark("Left arm", 48)[1],
+      }[key],
       F = radiusFoot();
     function radiusFoot() {
       return mesh.find((p) => p.name === "Left foot").vertices[0][0];
@@ -386,7 +454,7 @@
           const axial = Math.abs(angle / 5 - Math.round(angle / 5)) * 5;
           const line =
             axial < 0.075 || marks.some((k) => Math.abs(height - k) < 0.13);
-          const tape = part === "Trunk" && Math.abs(height - at) < 0.88;
+          const tape = part === target && Math.abs(height - at) < 0.88;
           const hatch = shade > 0.48 && (X + Y * 0.66) % 7 < 1.15;
           const color = 248 - shade * 51 - (line ? 49 : 0) - (hatch ? 24 : 0);
           const o = i * 4;
@@ -445,12 +513,13 @@
         N = part.n;
       function sample(y, angle) {
         let row = 0;
-        while (row + N < vs.length && vs[row + N][1] < y) row += N;
+        while (row + N < vs.length && part.levels[row / N + 1] < y) row += N;
         const t = Math.max(
           0,
           Math.min(
             1,
-            (y - vs[row][1]) / ((vs[row + N]?.[1] ?? y) - vs[row][1] || 1),
+            (y - part.levels[row / N]) /
+              ((part.levels[row / N + 1] ?? y) - part.levels[row / N] || 1),
           ),
         );
         const f = ((angle * N) / 360 + N) % N,
@@ -806,12 +875,23 @@
             [p[0] + cos * zoom * 6, p[1] + sin * zoom * 6],
           );
       }
+    } else if (key === "arm") {
+      const [a, b, c] = [30, 61, 82].map((y) =>
+        project(landmark("Left arm", y)),
+      );
+      guide(a, b);
+      guide(b, c);
+    } else if (key === "shoulder") {
+      guide(
+        project(landmark("Left arm", 30)),
+        project(landmark("Right arm", 30)),
+      );
     } else if (key === "inseam")
       guide(project([1, 90, 0]), project([F - 3, bottom - 6, 0]));
     else {
       const ring = mesh
-        .find((p) => p.name === "Trunk")
-        .vertices.filter((v) => v[1] === at)
+        .find((p) => p.name === target)
+        .vertices.filter((v) => Math.abs(v[1] - at) < 0.001)
         .map(project);
       ctx.strokeStyle = "#733aba";
       ctx.lineWidth = 3;
