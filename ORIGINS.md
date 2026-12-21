@@ -34,3 +34,14 @@ and note it in the pull request that brings it in.
 All scenes, props and dishes are modelled from Blender primitives in `blender/m3b/*.py`, written for this repo. No outside models,
 textures, fonts or code. Original illustrations of kinds of rooms, tables, goods and dishes; no real brand or product artwork.
 | 2026-12-15 | blender/render_seat_turntable.py and out/seat3d/ (five cutaway turntables, 36 WebP frames each, about 1.1 MB shipped) | Rendered in-house from the vehicle models above, body cut at belt height so the app draws seats over it. No outside assets, no badges. | Owner's own work | n/a |
+
+## Ride seat models
+
+
+* `van_urvan`: made in-house from primitives. Size from Nissan's published figures for the Urvan wide, long, high-roof
+  minibus (5320 x 1880 x 2285 mm, wheelbase 2940 mm, clearance 195 mm, 16 seats):
+  https://nissan.co.ug/media/xyppjsxn/urvan_brochure_lhd_eng-fr.pdf. Shape judged by eye from the same brochure. No outside
+  mesh, texture, picture or badge. First pass, to be refined against owner photos.
+* `coach_intercity`: the existing in-house coach model, unchanged on disk. The render moves its door to the right-hand
+  kerb side and puts the deck at 1.45 m, above the luggage bays.
+
