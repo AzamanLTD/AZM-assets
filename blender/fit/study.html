@@ -1,0 +1,841 @@
+﻿<!doctype html><meta charset="utf-8" /><meta
+  name="viewport"
+  content="width=device-width,initial-scale=1"
+/><title>Azaman · Fit study</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    color: var(--foreground, #282439);
+    font: 14px var(--font-sans, system-ui);
+  }
+  main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  section {
+    min-width: 0;
+  }
+  figure {
+    margin: 0;
+    position: relative;
+    background: #f6f4ee;
+    border-radius: 20px;
+    overflow: hidden;
+    color: #353142;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 476px;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+  figure span {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    font: 11px monospace;
+    letter-spacing: 1px;
+  }
+  h2 {
+    margin: 8px 0 16px;
+    font-size: 24px;
+    letter-spacing: -0.8px;
+  }
+  small {
+    font-size: 12px;
+    color: var(--muted-foreground, #75707b);
+  }
+  button,
+  select {
+    font: inherit;
+    color: inherit;
+    border: 1px solid var(--border, #dad6dc);
+    border-radius: 14px;
+    background: transparent;
+    min-height: 48px;
+    cursor: pointer;
+    padding: 6px 10px;
+  }
+  button.on {
+    color: white;
+    background: #573689;
+    border-color: #573689;
+  }
+  nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  label {
+    display: block;
+    font-weight: 600;
+    margin: 17px 0 7px;
+  }
+  select {
+    width: 100%;
+    background: var(--background, white);
+  }
+  input {
+    width: 100%;
+    accent-color: #643aaa;
+    height: 32px;
+    margin: 6px 0;
+  }
+  output {
+    float: right;
+    font-variant-numeric: tabular-nums;
+  }
+  p {
+    line-height: 1.5;
+    margin: 6px 0;
+  }
+  footer {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin: 8px 0;
+  }
+  footer button {
+    flex: 1;
+    font-size: 13px;
+    padding: 5px 2px;
+    white-space: nowrap;
+  }
+  #tip {
+    min-height: 44px;
+  }
+  #unit {
+    float: right;
+    min-height: 32px;
+    font-size: 12px;
+    margin-top: 5px;
+  }
+  @media (max-width: 560px) {
+    main {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    canvas {
+      height: 340px;
+    }
+    h2 {
+      display: block;
+      font-size: 19px;
+      margin: 10px 0 15px;
+    }
+    label {
+      margin-top: 10px;
+    }
+  }
+</style>
+<main>
+  <section>
+    <figure><span>AZAMAN / FIT STUDY</span><canvas id="stage"></canvas></figure>
+    <footer>
+      <button id="front">Front</button><button id="side">Side</button
+      ><button id="turn">Turn 45°</button><button id="zoom">Full body</button>
+    </footer>
+    <small>Drag the model to rotate it.</small>
+  </section>
+  <section>
+    <button id="unit">cm ⇄ in</button>
+    <h2>My sizes</h2>
+    <nav id="cats"></nav>
+    <label for="shape">Starting shape</label
+    ><select id="shape"></select>
+    <label for="point">Measure</label
+    ><select id="point"></select>
+    <label for="amount"
+      ><output id="reading"></output><span id="what"></span></label
+    ><input id="amount" type="range" />
+    <p id="tip"></p>
+    <small
+      >Example measurements only. This model illustrates proportions and tape
+      placement. It cannot predict garment fit.</small
+    >
+  </section>
+</main>
+<script src="form.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id),
+    canvas = $("stage"),
+    ctx = canvas.getContext("2d"),
+    m = { ...reference };
+  const groups = {
+    Shirts: ["chest", "waist"],
+    Trousers: ["waist", "hips", "inseam"],
+    Shoes: ["left", "right", "width"],
+    Dresses: ["chest", "waist", "hips"],
+  };
+  const defs = {
+    chest: [
+      "Bust or chest",
+      70,
+      145,
+      "Keep the tape level around the fullest part of your chest.",
+    ],
+    waist: [
+      "Waist",
+      54,
+      135,
+      "Wrap the tape around your natural waist, just above your hips.",
+    ],
+    hips: [
+      "Hips",
+      74,
+      150,
+      "Measure the widest part of your hips with your feet together.",
+    ],
+    inseam: [
+      "Inside leg",
+      58,
+      98,
+      "Run the tape from the crotch down the inner leg to the ankle.",
+    ],
+    left: [
+      "Left foot",
+      18,
+      34,
+      "Measure from your left heel to the tip of your longest toe.",
+    ],
+    right: [
+      "Right foot",
+      18,
+      34,
+      "Repeat on your right foot. Use the longer foot for sizing.",
+    ],
+    width: [
+      "Foot width",
+      6,
+      15,
+      "Measure across the widest part of your foot while standing.",
+    ],
+  };
+  let closeup = true,
+    yaw = 0.38,
+    cat = "Shirts",
+    key = "chest",
+    inches = false,
+    frame;
+  function schedule() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(draw);
+  }
+  function select(k) {
+    key = k;
+    let [name, min, max, desc] = defs[k];
+    $("what").textContent = name;
+    $("tip").textContent = desc;
+    Object.assign($("amount"), { min, max, step: 0.1, value: m[k] });
+    schedule();
+  }
+  types.forEach((t) => $("shape").add(new Option(t, t)));
+  const edits = new Set();
+  const examples = [
+    reference,
+    { chest: 111, waist: 85, hips: 98 },
+    { chest: 98, waist: 73, hips: 112 },
+    { chest: 119, waist: 108, hips: 128 },
+  ];
+  $("shape").onchange = () => {
+    for (const [k, v] of Object.entries(examples[$("shape").selectedIndex]))
+      if (!edits.has(k)) m[k] = v;
+    select(key);
+  };
+  for (let group in groups) {
+    let b = document.createElement("button");
+    b.textContent = group;
+    $("cats").append(b);
+    b.onclick = () => {
+      if (group === "Shoes") yaw = 0;
+      else if (cat === "Shoes") yaw = 0.33;
+      cat = group;
+      $("zoom").hidden = group === "Shoes";
+      $("side").textContent = group === "Shoes" ? "Turn 90°" : "Side";
+      $("front").textContent = group === "Shoes" ? "Top" : "Front";
+      for (let v of $("cats").children) v.className = v === b ? "on" : "";
+      $("point").replaceChildren(
+        ...groups[group].map((k) => new Option(defs[k][0], k)),
+      );
+      select(groups[group][0]);
+    };
+  }
+  $("point").onchange = (e) => select(e.target.value);
+  $("unit").onclick = () => {
+    inches = !inches;
+    schedule();
+  };
+  $("amount").oninput = (e) => {
+    edits.add(key);
+    m[key] = +e.target.value;
+    schedule();
+  };
+  $("zoom").onclick = () => {
+    closeup = !closeup;
+    $("zoom").textContent = closeup ? "Full body" : "Detail";
+    schedule();
+  };
+  $("front").onclick = () => {
+    yaw = 0;
+    schedule();
+  };
+  $("side").onclick = () => {
+    yaw = Math.PI / 2;
+    schedule();
+  };
+  $("turn").onclick = () => {
+    yaw += Math.PI / 4;
+    schedule();
+  };
+  let prev;
+  canvas.onpointerdown = (e) => {
+    prev = e.clientX;
+    canvas.setPointerCapture(e.pointerId);
+  };
+  canvas.onpointermove = (e) => {
+    if (canvas.hasPointerCapture(e.pointerId)) {
+      yaw += (e.clientX - prev) * 0.016;
+      prev = e.clientX;
+      schedule();
+    }
+  };
+  function draw() {
+    $("reading").textContent =
+      (m[key] / (inches ? 2.54 : 1)).toFixed(1) + (inches ? " in" : " cm");
+    const r = 1.8,
+      w = (canvas.width = Math.round(canvas.clientWidth * r)),
+      h = (canvas.height = Math.round(canvas.clientHeight * r));
+    if (!w || !h) return;
+    const feet = cat === "Shoes",
+      bottom = 96 + m.inseam,
+      focus = closeup && !feet,
+      center = feet
+        ? bottom - 8
+        : focus
+          ? { chest: 38, waist: 57, hips: 77, inseam: bottom - 47 }[key]
+          : bottom / 2,
+      zoom = feet
+        ? Math.min(w / 48, h / 48)
+        : focus
+          ? Math.min(w / 70, (h - 42) / (key === "inseam" ? 106 : 84))
+          : Math.min(w / 92, (h - 98) / bottom);
+    const sin = Math.sin(yaw),
+      cos = Math.cos(yaw),
+      pitch = feet ? 1.51 : 0.09,
+      cp = Math.cos(pitch),
+      sp = Math.sin(pitch);
+    function project([x, y, z]) {
+      y -= center;
+      z -= feet ? 9 : 0;
+      let d = z * cos - x * sin;
+      return [
+        w / 2 + (x * cos + z * sin) * zoom,
+        h / 2 + 12 + (y * cp + d * sp) * zoom,
+        d * cp - y * sp,
+      ];
+    }
+    const marks = [9.5, 31, 46, 64, 90 + m.inseam * 0.48, bottom - 6];
+    const img = ctx.createImageData(w, h),
+      pix = img.data,
+      depth = new Float32Array(w * h).fill(-1000);
+    const mesh = form(m, $("shape").selectedIndex);
+    const at = { chest: 46, hips: 82, waist: 64 }[key],
+      F = radiusFoot();
+    function radiusFoot() {
+      return mesh.find((p) => p.name === "Left foot").vertices[0][0];
+    }
+    function tri(a, b, c, j, n, part) {
+      const x = b[0] - a[0],
+        y = b[1] - a[1],
+        z = c[0] - a[0],
+        t = c[1] - a[1],
+        det = x * t - y * z;
+      if (Math.abs(det) < 0.0001) return;
+      const dx = (((b[2] - a[2]) * t - (c[2] - a[2]) * y) / det) * zoom,
+        dy = ((x * (c[2] - a[2]) - z * (b[2] - a[2])) / det) * zoom;
+      const shade = Math.max(
+        0,
+        Math.min(
+          1,
+          0.34 - (0.48 * dx + 0.54 * dy + 0.52) / Math.hypot(dx, dy, 1),
+        ),
+      );
+      const l = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]))),
+        u = Math.min(w - 1, Math.ceil(Math.max(a[0], b[0], c[0]))),
+        v = Math.min(h - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
+      for (
+        let Y = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1])));
+        Y <= v;
+        Y++
+      )
+        for (let X = l; X <= u; X++) {
+          const i = Y * w + X,
+            p = ((X - a[0]) * t - (Y - a[1]) * z) / det,
+            q = (x * (Y - a[1]) - y * (X - a[0])) / det;
+          if (p < -0.0001 || q < -0.0001 || p + q > 1.0001) continue;
+          const d = a[2] + p * (b[2] - a[2]) + q * (c[2] - a[2]);
+          if (d <= depth[i]) continue;
+          depth[i] = d;
+          const height = ((Y - h / 2 - 12) / zoom) * cp - d * sp + center;
+          const angle = a[3] + p * (b[3] - a[3]) + q * (c[3] - a[3]);
+          const axial = Math.abs(angle / 5 - Math.round(angle / 5)) * 5;
+          const line =
+            axial < 0.075 || marks.some((k) => Math.abs(height - k) < 0.13);
+          const tape = part === "Trunk" && Math.abs(height - at) < 0.88;
+          const hatch = shade > 0.48 && (X + Y * 0.66) % 7 < 1.15;
+          const color = 248 - shade * 51 - (line ? 49 : 0) - (hatch ? 24 : 0);
+          const o = i * 4;
+          pix[o] = tape ? 113 : color;
+          pix[o + 1] = tape ? 58 : color - 2;
+          pix[o + 2] = tape ? 183 : color - 5;
+          pix[o + 3] = 255;
+        }
+    }
+    for (const part of mesh) {
+      if (feet && !/foot|toe/.test(part.name)) continue;
+      const pts = part.vertices.map((v, i) => [...project(v), i % part.n]);
+      for (let i = 0; i < pts.length - part.n; i++) {
+        const n = part.n,
+          j = i % n,
+          k = j === n - 1 ? i - n + 1 : i + 1;
+        let a = pts[i],
+          b = pts[k],
+          c = pts[i + n],
+          d = pts[k + n];
+        if (j === n - 1) {
+          b = [...b];
+          d = [...d];
+          b[3] = d[3] = n;
+        }
+        tri(a, b, c, j, n, part.name);
+        tri(c, d, b, j, n, part.name);
+      }
+    }
+    for (let i = w; i < depth.length - w; i++) {
+      if (depth[i] < -900) continue;
+      let edge =
+        depth[i] -
+        Math.min(depth[i - 1], depth[i + 1], depth[i - w], depth[i + w]);
+      if (edge > 3) {
+        const o = i * 4;
+        pix[o] = 46;
+        pix[o + 1] = 42;
+        pix[o + 2] = 51;
+      } else if (
+        depth[i] - depth[i - 2] > 950 ||
+        depth[i] - depth[i + 2] > 950 ||
+        depth[i] - depth[i + 2 * w] > 950
+      ) {
+        const o = i * 4;
+        pix[o] = 113;
+        pix[o + 1] = 105;
+        pix[o + 2] = 104;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    // Attach construction strokes to the surface, including in profile.
+    function sketch(name, knots, strength = 0.48, weight = 1.3) {
+      const part = mesh.find((p) => p.name === name),
+        vs = part.vertices,
+        N = part.n;
+      function sample(y, angle) {
+        let row = 0;
+        while (row + N < vs.length && vs[row + N][1] < y) row += N;
+        const t = Math.max(
+          0,
+          Math.min(
+            1,
+            (y - vs[row][1]) / ((vs[row + N]?.[1] ?? y) - vs[row][1] || 1),
+          ),
+        );
+        const f = ((angle * N) / 360 + N) % N,
+          i = Math.floor(f);
+        function point(r) {
+          return vs[r + i].map(
+            (v, k) => v + (vs[r + ((i + 1) % N)][k] - v) * (f - i),
+          );
+        }
+        let a = point(row),
+          b = row + N < vs.length ? point(row + N) : a;
+        return project(a.map((v, k) => v + t * (b[k] - v)));
+      }
+      ctx.beginPath();
+      ctx.lineWidth = weight;
+      ctx.strokeStyle = "rgba(48,43,50," + strength + ")";
+      let pen = false;
+      for (let i = 0; i < knots.length - 1; i++) {
+        const a = knots[Math.max(i - 1, 0)],
+          b = knots[i],
+          c = knots[i + 1],
+          d = knots[Math.min(i + 2, knots.length - 1)];
+        for (let j = 0; j <= 16; j++) {
+          const t = j / 16,
+            uv = b.map(
+              (v, k) =>
+                v +
+                0.5 *
+                  t *
+                  (c[k] -
+                    a[k] +
+                    t *
+                      (2 * a[k] -
+                        5 * v +
+                        4 * c[k] -
+                        d[k] +
+                        t * (3 * (v - c[k]) + d[k] - a[k]))),
+            );
+          let [x, y, z] = sample(...uv);
+          if (
+            x < 0 ||
+            x >= w ||
+            y < 0 ||
+            y >= h ||
+            z < depth[Math.floor(y) * w + Math.floor(x)] - 0.64
+          ) {
+            pen = false;
+            continue;
+          }
+          if (pen) ctx.lineTo(x, y);
+          else ctx.moveTo(x, y);
+          pen = true;
+        }
+      }
+      ctx.stroke();
+    }
+    if (!feet) {
+      sketch(
+        "Head",
+        [
+          [2, 0],
+          [9, 0],
+          [16, 0],
+          [22, 0],
+        ],
+        0.32,
+      );
+      sketch(
+        "Trunk",
+        [
+          [30, 0],
+          [46, 0],
+          [56, 0],
+          [67, 0],
+          [75, 0],
+          [90, 0],
+        ],
+        0.28,
+      );
+      for (const s of [-1, 1]) {
+        let side = s === 1 ? "Left" : "Right";
+        function trace(part, points, alpha, width) {
+          sketch(
+            part,
+            points.map(([y, a]) => [y, s * a]),
+            alpha,
+            width,
+          );
+        }
+        trace(
+          "Head",
+          [
+            [4, 42],
+            [9, 46],
+            [15, 44],
+            [19, 30],
+            [22, 2],
+          ],
+          0.23,
+        );
+        trace(
+          "Neck",
+          [
+            [18, 63],
+            [23, 44],
+            [29, 9],
+          ],
+          0.58,
+          1.5,
+        );
+        trace(
+          "Trunk",
+          [
+            [31, 0],
+            [30, 16],
+            [29.5, 38],
+            [30, 64],
+            [33, 79],
+          ],
+          0.61,
+          1.75,
+        );
+        trace(
+          "Trunk",
+          [
+            [30, 41],
+            [34, 26],
+            [38, 14],
+            [40, 6],
+          ],
+          0.26,
+        );
+        trace(
+          "Trunk",
+          [
+            [34, 51],
+            [40, 62],
+            [46, 54],
+            [49.5, 38],
+            [50.2, 22],
+            [49, 7],
+            [45, 3],
+          ],
+          0.53,
+          1.45,
+        );
+        trace(
+          "Trunk",
+          [
+            [50, 47],
+            [52, 42],
+            [54, 36],
+            [57, 31],
+          ],
+          0.42,
+        );
+        trace(
+          "Trunk",
+          [
+            [59, 54],
+            [55, 35],
+            [52, 10],
+            [52, 0],
+          ],
+          0.31,
+        );
+        trace(
+          "Trunk",
+          [
+            [33, 33],
+            [43, 28],
+            [51, 26],
+            [59, 22],
+            [65, 19],
+            [72, 22],
+            [80, 30],
+            [88, 28],
+          ],
+          0.24,
+        );
+        trace(
+          "Trunk",
+          [
+            [66, 10],
+            [68, 20],
+            [71, 34],
+            [74, 55],
+          ],
+          0.24,
+        );
+        trace(
+          "Trunk",
+          [
+            [72, 72],
+            [74, 48],
+            [79, 26],
+            [86, 14],
+            [91, 0],
+          ],
+          0.54,
+          1.6,
+        );
+        trace(
+          "Trunk",
+          [
+            [75, 69],
+            [76, 45],
+            [81, 29],
+            [87, 17],
+          ],
+          0.21,
+        );
+        trace(
+          side + " arm",
+          [
+            [31, -37],
+            [34, -48],
+            [39, -21],
+            [42, 2],
+            [40, 42],
+            [37, 76],
+          ],
+          0.53,
+          1.5,
+        );
+        trace(
+          side + " arm",
+          [
+            [41, 6],
+            [48, 24],
+            [53, 12],
+            [59, -24],
+            [61, -41],
+          ],
+          0.38,
+        );
+        trace(
+          side + " arm",
+          [
+            [61, -58],
+            [62, -16],
+            [61, 21],
+            [60, 72],
+          ],
+          0.49,
+        );
+        trace(
+          side + " arm",
+          [
+            [63, 52],
+            [66, 20],
+            [71, 4],
+            [80, -16],
+          ],
+          0.4,
+        );
+        const k = 90 + m.inseam * 0.48;
+        trace(
+          side + " leg",
+          [
+            [80, 2],
+            [83, 22],
+            [89, 34],
+            [98, 38],
+            [105, 32],
+          ],
+          0.27,
+        );
+        trace(
+          side + " leg",
+          [
+            [82, 48],
+            [88, 26],
+            [98, 5],
+            [k - 8, -12],
+            [k - 3, -30],
+          ],
+          0.36,
+        );
+        trace(
+          side + " leg",
+          [
+            [88, -58],
+            [97, -23],
+            [k - 12, 20],
+            [k - 2, 35],
+          ],
+          0.27,
+        );
+        trace(
+          side + " leg",
+          [
+            [k - 3, -34],
+            [k - 4, 9],
+            [k - 2, 34],
+            [k + 2, 21],
+            [k + 3, -8],
+            [k + 1, -31],
+            [k - 3, -34],
+          ],
+          0.42,
+        );
+        trace(
+          side + " leg",
+          [
+            [k + 4, 5],
+            [k + 10, 18],
+            [k + 22, 7],
+            [bottom - 8, 0],
+          ],
+          0.45,
+        );
+        trace(
+          side + " leg",
+          [
+            [k + 3, -23],
+            [k + 10, -44],
+            [k + 18, -31],
+            [bottom - 10, -23],
+          ],
+          0.29,
+        );
+      }
+    }
+
+    function guide(a, b) {
+      ctx.strokeStyle = ctx.fillStyle = "#733aba";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(...a);
+      ctx.lineTo(...b);
+      ctx.stroke();
+      for (let p of [a, b]) {
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], 5, 0, 7);
+        ctx.fill();
+      }
+    }
+    if (feet) {
+      const sign = key === "right" ? -1 : 1;
+      if (key === "width")
+        guide(
+          project([F - m.width / 2, bottom - 5, m.left * 0.7 - 4]),
+          project([F + m.width / 2, bottom - 5, m.left * 0.7 - 4]),
+        );
+      else {
+        const a = project([sign * F, bottom - 4, -4]),
+          b = project([sign * F, bottom - 4, m[key] - 4]);
+        guide(a, b);
+        for (let p of [a, b])
+          guide(
+            [p[0] - cos * zoom * 6, p[1] - sin * zoom * 6],
+            [p[0] + cos * zoom * 6, p[1] + sin * zoom * 6],
+          );
+      }
+    } else if (key === "inseam")
+      guide(project([1, 90, 0]), project([F - 3, bottom - 6, 0]));
+    else {
+      const ring = mesh
+        .find((p) => p.name === "Trunk")
+        .vertices.filter((v) => v[1] === at)
+        .map(project);
+      ctx.strokeStyle = "#733aba";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      for (let i = 0; i < ring.length; i++) {
+        let a = ring[i],
+          b = ring[(i + 1) % ring.length];
+        if (a[2] > 0) {
+          ctx.moveTo(...a);
+          ctx.lineTo(...b);
+        }
+      }
+      ctx.stroke();
+      const y = project([0, at, 0])[1];
+      ctx.strokeStyle = "#9562bb";
+      ctx.setLineDash([5, 6]);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(22, y);
+      ctx.lineTo(w - 22, y);
+      ctx.stroke();
+    }
+  }
+  $("cats").firstChild.click();
+  new ResizeObserver(schedule).observe(canvas);
+</script>
